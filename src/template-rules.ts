@@ -3,6 +3,7 @@ import { markupVisitorKeys, walk } from "svelte-ast/walk";
 
 import type { Diagnostic, Fix } from "./diagnostic.ts";
 import { effectSelfUpdates } from "./effect-rules.ts";
+import { preferConstDeclarations } from "./prefer-const.ts";
 import type { Emitted } from "./emit.ts";
 
 type Element = AST.RegularElement | AST.SvelteElement | AST.Component;
@@ -111,6 +112,24 @@ export const templateRules: Record<string, TemplateRule> = {
     check() {},
     htmlTag(tag, context) {
       context.report(tag, "`{@html}` can lead to XSS attack.");
+    },
+  },
+  "svelte/prefer-const": {
+    description:
+      "Require `const` for variables that are never reassigned, except `$props()` and `$derived` values, which stay `let`.",
+    level: "warn",
+    check() {},
+    component(context) {
+      for (const found of preferConstDeclarations(
+        context.emitted.ast,
+        context.emitted.scopes,
+      )) {
+        context.report(
+          found.node,
+          `'${found.name}' is never reassigned. Use 'const' instead.`,
+          found.fix,
+        );
+      }
     },
   },
   "svelte/require-each-key": {
