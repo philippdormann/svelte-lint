@@ -3,6 +3,7 @@ import { markupVisitorKeys, walk } from "svelte-ast/walk";
 
 import type { Diagnostic, Fix } from "./diagnostic.ts";
 import { effectSelfUpdates } from "./effect-rules.ts";
+import { navigationIssues } from "./navigation-rules.ts";
 import type { Emitted } from "./emit.ts";
 
 type Element = AST.RegularElement | AST.SvelteElement | AST.Component;
@@ -101,6 +102,21 @@ export const templateRules: Record<string, TemplateRule> = {
           undefined,
           `Read ${name} with untrack(() => ${name}), or compute it with $derived.`,
         );
+      }
+    },
+  },
+  "svelte/no-navigation-without-resolve": {
+    description:
+      "Resolve internal navigation with `resolve()` from `$app/paths`, in `<a href>` and in `goto()`/`pushState()`/`replaceState()`.",
+    level: "warn",
+    check() {},
+    component(context) {
+      for (const issue of navigationIssues(
+        context.emitted.ast,
+        context.emitted.scopes,
+        context.source,
+      )) {
+        context.report(issue.node, issue.message);
       }
     },
   },
