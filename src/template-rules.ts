@@ -24,6 +24,7 @@ interface TemplateRule {
   level?: "warn";
   check(element: Element, context: Context): void;
   each?(block: AST.EachBlock, context: Context): void;
+  htmlTag?(tag: AST.HtmlTag, context: Context): void;
   /** Called once per component, for a rule that reads its script. */
   component?(context: Context): void;
 }
@@ -102,6 +103,14 @@ export const templateRules: Record<string, TemplateRule> = {
           `Read ${name} with untrack(() => ${name}), or compute it with $derived.`,
         );
       }
+    },
+  },
+  "svelte/no-at-html-tags": {
+    description: "Don't insert raw HTML with `{@html}`: it can lead to XSS attack.",
+    level: "warn",
+    check() {},
+    htmlTag(tag, context) {
+      context.report(tag, "`{@html}` can lead to XSS attack.");
     },
   },
   "svelte/require-each-key": {
@@ -238,6 +247,8 @@ export function lintTemplate(
           for (const { rule, context } of contexts) rule.check(node, context);
         } else if (node.type === "EachBlock") {
           for (const { rule, context } of contexts) rule.each?.(node, context);
+        } else if (node.type === "HtmlTag") {
+          for (const { rule, context } of contexts) rule.htmlTag?.(node, context);
         }
       },
     },
